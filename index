@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sample Literature Review — Annotated</title>
+<style>
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #1a1a1a;
+    background: #fff;
+    padding: 2rem 1.5rem 4rem;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* ── Annotated spans ── */
+  .annotated {
+    position: relative;
+    display: inline;
+    border-radius: 3px;
+    padding: 1px 3px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  /* Highlight colors — no underline */
+  .annotated.argument   { background: #FEF3E2; }
+  .annotated.signpost   { background: #EEEDFE; }
+  .annotated.synthesis  { background: #E1F5EE; }
+  .annotated.source-use { background: #E6F1FB; }
+  .annotated.gap        { background: #f0f0f0; }
+
+  /* Hover brightening */
+  .annotated.argument:hover   { background: #fde0b0; }
+  .annotated.signpost:hover   { background: #d9d8fb; }
+  .annotated.synthesis:hover  { background: #bde8d2; }
+  .annotated.source-use:hover { background: #b8d9f5; }
+  .annotated.gap:hover        { background: #d8d8d8; }
+
+  /* ── Hover preview tooltip ── */
+  .preview {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 260px;
+    border-radius: 8px;
+    padding: 0.6rem 0.875rem;
+    font-size: 11px;
+    line-height: 1.5;
+    z-index: 50;
+    pointer-events: none;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+  }
+
+  .preview::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 5px;
+    border-style: solid;
+  }
+
+  .annotated:hover .preview { display: block; }
+
+  /* Preview color variants */
+  .argument   .preview { background: #FEF3E2; border: 1px solid #854F0B; }
+  .argument   .preview::after { border-color: #854F0B transparent transparent transparent; }
+  .signpost   .preview { background: #EEEDFE; border: 1px solid #534AB7; }
+  .signpost   .preview::after { border-color: #534AB7 transparent transparent transparent; }
+  .synthesis  .preview { background: #E1F5EE; border: 1px solid #0F6E56; }
+  .synthesis  .preview::after { border-color: #0F6E56 transparent transparent transparent; }
+  .source-use .preview { background: #E6F1FB; border: 1px solid #185FA5; }
+  .source-use .preview::after { border-color: #185FA5 transparent transparent transparent; }
+  .gap        .preview { background: #f0f0f0; border: 1px solid #555; }
+  .gap        .preview::after { border-color: #555 transparent transparent transparent; }
+
+  .preview-label {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    margin-bottom: 3px;
+  }
+  .argument   .preview-label { color: #854F0B; }
+  .signpost   .preview-label { color: #534AB7; }
+  .synthesis  .preview-label { color: #0F6E56; }
+  .source-use .preview-label { color: #185FA5; }
+  .gap        .preview-label { color: #555; }
+
+  .preview-teaser {
+    display: block;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .argument   .preview-teaser { color: #4a2c0a; }
+  .signpost   .preview-teaser { color: #26215C; }
+  .synthesis  .preview-teaser { color: #04342C; }
+  .source-use .preview-teaser { color: #042C53; }
+  .gap        .preview-teaser { color: #333; }
+
+  .preview-cta {
+    display: block;
+    font-size: 10px;
+    font-style: italic;
+    margin-top: 4px;
+    opacity: 0.7;
+  }
+  .argument   .preview-cta { color: #854F0B; }
+  .signpost   .preview-cta { color: #534AB7; }
+  .synthesis  .preview-cta { color: #0F6E56; }
+  .source-use .preview-cta { color: #185FA5; }
+  .gap        .preview-cta { color: #555; }
+
+  /* ── Modal overlay ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal-box {
+    background: #fff;
+    border-radius: 14px;
+    max-width: 520px;
+    width: 100%;
+    padding: 1.5rem;
+    position: relative;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #f0f0f0;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    color: #555;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .modal-close:hover { background: #e0e0e0; }
+
+  .modal-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .modal-body {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #1a1a1a;
+    margin: 0 0 1rem;
+  }
+
+  .modal-rq {
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin: 0 0 1rem;
+    font-size: 13px;
+    font-style: italic;
+    line-height: 1.6;
+  }
+
+  .modal-rq-label {
+    font-size: 10px;
+    font-weight: 700;
+    font-style: normal;
+    letter-spacing: 0.05em;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .modal-rq-note {
+    font-size: 11px;
+    font-style: normal;
+    display: block;
+    margin-top: 5px;
+  }
+
+  .modal-divider {
+    border: none;
+    border-top: 1px solid #e5e5e5;
+    margin: 0 0 1rem;
+  }
+
+  .modal-question {
+    font-size: 13px;
+    font-style: italic;
+    line-height: 1.7;
+    margin: 0;
+  }
+
+  /* Modal color themes */
+  .modal-box.argument   .modal-label   { color: #854F0B; }
+  .modal-box.argument   .modal-rq      { background: #FEF3E2; color: #4a2c0a; }
+  .modal-box.argument   .modal-rq-label { color: #854F0B; }
+  .modal-box.argument   .modal-rq-note  { color: #854F0B; }
+  .modal-box.argument   .modal-question { color: #854F0B; }
+
+  .modal-box.signpost   .modal-label   { color: #534AB7; }
+  .modal-box.signpost   .modal-rq      { background: #EEEDFE; color: #26215C; }
+  .modal-box.signpost   .modal-rq-label { color: #534AB7; }
+  .modal-box.signpost   .modal-rq-note  { color: #534AB7; }
+  .modal-box.signpost   .modal-question { color: #534AB7; }
+
+  .modal-box.synthesis  .modal-label   { color: #0F6E56; }
+  .modal-box.synthesis  .modal-rq      { background: #E1F5EE; color: #04342C; }
+  .modal-box.synthesis  .modal-rq-label { color: #0F6E56; }
+  .modal-box.synthesis  .modal-rq-note  { color: #0F6E56; }
+  .modal-box.synthesis  .modal-question { color: #0F6E56; }
+
+  .modal-box.source-use .modal-label   { color: #185FA5; }
+  .modal-box.source-use .modal-rq      { background: #E6F1FB; color: #042C53; }
+  .modal-box.source-use .modal-rq-label { color: #185FA5; }
+  .modal-box.source-use .modal-rq-note  { color: #185FA5; }
+  .modal-box.source-use .modal-question { color: #185FA5; }
+
+  .modal-box.gap        .modal-label   { color: #555; }
+  .modal-box.gap        .modal-rq      { background: #f0f0f0; color: #333; }
+  .modal-box.gap        .modal-rq-label { color: #555; }
+  .modal-box.gap        .modal-rq-note  { color: #555; }
+  .modal-box.gap        .modal-question { color: #555; }
+
+</style>
+</head>
+<body>
+
+  <!-- ── Modal overlay ── -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-box" id="modal-box">
+      <button class="modal-close" onclick="closeModalDirect()">&#x2715;</button>
+      <span class="modal-label" id="modal-label"></span>
+      <p class="modal-body" id="modal-body"></p>
+      <div class="modal-rq" id="modal-rq" style="display:none;">
+        <span class="modal-rq-label" id="modal-rq-label"></span>
+        <span id="modal-rq-text"></span>
+        <span class="modal-rq-note" id="modal-rq-note"></span>
+      </div>
+      <hr class="modal-divider">
+      <p class="modal-question" id="modal-question"></p>
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <div style="background: #f0e5e6; border-radius: 12px; padding: 1.75rem 2rem; margin-bottom: 2rem; border-left: 4px solid #862833;">
+    <div style="font-size: 11px; font-weight: 600; color: #862833; letter-spacing: 0.05em; margin-bottom: 6px;">Sample Draft — Annotated</div>
+    <div style="font-size: 22px; font-weight: 600; color: #49161c; margin-bottom: 8px;">A Literature Review in Progress</div>
+    <p style="font-size: 14px; color: #49161c; line-height: 1.7; margin: 0 0 0.5rem;">This is Maya's first draft. It is not finished — and that is the point. <strong style="font-weight: 600;">Hover over any highlighted passage</strong> to preview an annotation, then <strong style="font-weight: 600;">click</strong> to open the full annotation and revision question.</p>
+    <p style="font-size: 13px; color: #862833; line-height: 1.6; margin: 0; font-style: italic;">This sample covers an introduction, two body sections, and a conclusion, drawing on the six sources Maya identified in her research process.</p>
+  </div>
+
+  <!-- Legend -->
+  <div style="background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 2.5rem;">
+    <div style="font-size: 11px; font-weight: 600; color: #862833; letter-spacing: 0.04em; margin-bottom: 10px;">Annotation key — hover to preview, click to read in full</div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 28px; height: 12px; border-radius: 3px; background: #FEF3E2; flex-shrink: 0;"></div>
+        <span style="font-size: 12px; color: #444;">Argument &amp; assertion</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 28px; height: 12px; border-radius: 3px; background: #EEEDFE; flex-shrink: 0;"></div>
+        <span style="font-size: 12px; color: #444;">Signposting &amp; transitions</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 28px; height: 12px; border-radius: 3px; background: #E1F5EE; flex-shrink: 0;"></div>
+        <span style="font-size: 12px; color: #444;">Synthesis moves</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 28px; height: 12px; border-radius: 3px; background: #E6F1FB; flex-shrink: 0;"></div>
+        <span style="font-size: 12px; color: #444;">Source use &amp; citation</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 28px; height: 12px; border-radius: 3px; background: #f0f0f0; flex-shrink: 0;"></div>
+        <span style="font-size: 12px; color: #444;">Gap &amp; research purpose</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Draft title -->
+  <div style="text-align: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid #e5e5e5;">
+    <div style="font-size: 11px; font-weight: 600; color: #555; letter-spacing: 0.05em; margin-bottom: 8px;">SAMPLE LITERATURE REVIEW — FIRST DRAFT</div>
+    <div style="font-size: 18px; font-weight: 600; color: #1a1a1a; line-height: 1.4;">Writing Between Worlds: How Students' Digital Discourse Communities Shape Writing Identity and Academic Literacy</div>
+  </div>
+
+  <!-- ==================== INTRODUCTION ==================== -->
+  <div style="font-size: 11px; font-weight: 600; color: #862833; letter-spacing: 0.05em; margin-bottom: 1rem;">INTRODUCTION</div>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated argument" onclick="openModal(
+      'argument',
+      'ARGUMENT — OPENING HOOK',
+      'This opening sets up a tension between how much students write outside school and how they feel in writing classes. That tension is a strong place to start — it gives readers a reason to keep reading.',
+      true,
+      'MAYA\'S RESEARCH QUESTION',
+      '&ldquo;How does students\' use of social media platforms shape their sense of writing identity, and does that identity transfer — or create tension — in academic writing contexts?&rdquo;',
+      'Everything in this review is in service of this question.',
+      'Revision question: &ldquo;Students write a lot&rdquo; could apply to any era. What specific detail could Maya add to make this feel more vivid and urgent? What would make a reader stop and think, &ldquo;I hadn\'t considered that before&rdquo;?'
+    )">Students today write a lot. They post on social media, write in fanfiction communities, and send texts and messages all day. But when they get to college writing classes, a lot of them feel like they are bad writers or that they cannot write well. This seems strange because they are clearly writing all the time. This review looks at what researchers have said about why this happens.
+      <span class="preview">
+        <span class="preview-label">ARGUMENT — OPENING HOOK</span>
+        <span class="preview-teaser">Sets up a central tension — students write constantly but feel like they can't.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated signpost" onclick="openModal(
+      'signpost',
+      'SIGNPOSTING — ORGANIZATIONAL FORECAST',
+      'Maya is trying to tell readers how the review is organized — that instinct is exactly right. A forecast paragraph helps readers follow the structure of a lit review so they always know where they are in the argument.',
+      false, '', '', '',
+      'Revision question: &ldquo;A few different themes&rdquo; doesn\'t tell readers much. What if Maya named the three themes directly, the way a road sign names upcoming exits? How would that change the paragraph?'
+    )">There is a lot of research on writing and digital culture. Researchers have looked at how students write online and what that means for their identities as writers and how they do in school. This review is going to look at some of that research. It will be organized around a few different themes that came up a lot in the sources.
+      <span class="preview">
+        <span class="preview-label">SIGNPOSTING — ORGANIZATIONAL FORECAST</span>
+        <span class="preview-teaser">Maya is attempting to map the review's structure for readers.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated gap" onclick="openModal(
+      'gap',
+      'GAP — PLANTING THE RESEARCH PURPOSE',
+      'Maya is gesturing toward a gap in the research — identifying what hasn\'t been done yet is one of the key jobs of a lit review introduction. The instinct is right.',
+      false, '', '', '',
+      'Revision question: &ldquo;More work to be done&rdquo; is very broad. What specific gap is Maya pointing to? Who has been left out? What question hasn\'t been answered yet?'
+    )">The research shows that students' digital writing and their school writing are connected, even if schools do not always recognize that. There is still more work to be done on this topic.
+      <span class="preview">
+        <span class="preview-label">GAP — PLANTING THE RESEARCH PURPOSE</span>
+        <span class="preview-teaser">Maya gestures toward what the existing research hasn't addressed yet.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 0 0 2rem;">
+
+  <!-- ==================== THEME 1 ==================== -->
+  <div style="font-size: 11px; font-weight: 600; color: #862833; letter-spacing: 0.05em; margin-bottom: 1rem;">WHAT COUNTS AS WRITING?</div>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated argument" onclick="openModal(
+      'argument',
+      'ARGUMENT — THEMATIC ASSERTION',
+      'Maya has found three relevant sources pointing at the same idea — good instinct. But the paragraph opens with a source name instead of an idea. That is the summary trap: the sources are driving, but the writer\'s argument should be in the driver\'s seat.',
+      false, '', '', '',
+      'Revision question: What is the one idea that Lenhart, Yancey, and Vie all share? Can Maya write a sentence stating that idea — without mentioning any authors — and use it to open this paragraph instead?'
+    )">Lenhart et al. (2008) did a big survey study and found that most teens don't think of texting or posting on social media as real writing even though they do it all the time. This is interesting because it shows a gap between what students think writing is and what they actually do. Yancey (2009) also talks about how students are writing more than ever but schools don't really acknowledge it. Vie (2008) says that composition teachers create a false divide between digital writing and school writing and that this is a problem.
+      <span class="preview">
+        <span class="preview-label">ARGUMENT — THEMATIC ASSERTION</span>
+        <span class="preview-teaser">Good sources, but the paragraph opens with a name instead of an idea.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated source-use" onclick="openModal(
+      'source-use',
+      'SOURCE USE — THE &ldquo;SO WHAT&rdquo; MOVE',
+      'Maya is stepping back to draw a conclusion from the sources — that is exactly the right move. Every section of a lit review should end by saying what the sources add up to.',
+      false, '', '', '',
+      'Revision question: &ldquo;Basically saying the same thing&rdquo; undersells the work. Each source contributes something slightly different. Can Maya be more precise about what each one adds — and what they mean together?'
+    )">All of these sources are basically saying the same thing — that students write a lot outside of school but schools don't value it. This is a problem because students end up feeling like they are not real writers even when they are doing a lot of writing already.
+      <span class="preview">
+        <span class="preview-label">SOURCE USE — THE "SO WHAT" MOVE</span>
+        <span class="preview-teaser">Maya draws a conclusion from her sources — the right instinct, but too vague.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 0 0 2rem;">
+
+  <!-- ==================== THEME 2 ==================== -->
+  <div style="font-size: 11px; font-weight: 600; color: #862833; letter-spacing: 0.05em; margin-bottom: 1rem;">IDENTITY, COMMUNITY, AND THE TRANSFER OF WRITING PRACTICE</div>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated signpost" onclick="openModal(
+      'signpost',
+      'SIGNPOSTING — TRANSITION BETWEEN THEMES',
+      'Maya is attempting to move into a new theme — the instinct to signal a transition is right. But &ldquo;Now I will talk about identity&rdquo; draws attention to the writer rather than the argument, which breaks the academic register.',
+      false, '', '', '',
+      'Revision question: How could Maya signal the shift to a new theme without stepping outside the review to announce it? What would a smoother bridge between these two themes look like?'
+    )">Now I will talk about identity.
+      <span class="preview">
+        <span class="preview-label">SIGNPOSTING — TRANSITION BETWEEN THEMES</span>
+        <span class="preview-teaser">The instinct to signal a theme shift is right, but the phrasing breaks academic register.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+    <span class="annotated source-use" onclick="openModal(
+      'source-use',
+      'SOURCE USE — THEORY AS A LENS',
+      'Gee is being used as a theoretical framework — a lens for understanding the rest of the section — which is the right way to use a theoretical source. But the explanation of his concept is quite thin right now.',
+      false, '', '', '',
+      'Revision question: What specifically does Gee mean by Discourse? What is the difference between primary and secondary Discourse, and why does that distinction matter for Maya\'s argument? A reader who has never heard of Gee would need more here.'
+    )"> Gee (2004) has a concept called Discourse with a capital D. It is about how being part of a community shapes not just how you write but who you are. This connects to the previous section because it helps explain why students feel like outsiders in academic writing even if they write well in other places.
+      <span class="preview">
+        <span class="preview-label">SOURCE USE — THEORY AS A LENS</span>
+        <span class="preview-teaser">Gee is introduced as a theoretical framework — right move, but underdeveloped.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated synthesis" onclick="openModal(
+      'synthesis',
+      'SYNTHESIS — THEORY MEETS EVIDENCE',
+      'Maya is connecting Roozen\'s case study back to Gee\'s framework — pairing an abstract theory with a concrete empirical study is one of the most powerful moves in a lit review. The instinct is strong.',
+      false, '', '', '',
+      'Revision question: &ldquo;This is a good example of what Gee is talking about&rdquo; makes the connection but doesn\'t explain it. What specifically does Roozen\'s student illustrate about Gee\'s concept of Discourse? What skill transferred, and why does Gee\'s framework help explain it?'
+    )">Roozen (2010) studied a student who wrote a lot of fanfiction and found that this actually helped him become a better academic writer. His fanfiction writing gave him skills that transferred into his school writing even though his teachers did not recognize that. This is a good example of what Gee is talking about.
+      <span class="preview">
+        <span class="preview-label">SYNTHESIS — THEORY MEETS EVIDENCE</span>
+        <span class="preview-teaser">Roozen is paired with Gee — strong instinct, but the connection needs more explanation.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated synthesis" onclick="openModal(
+      'synthesis',
+      'SYNTHESIS — PULLING SOURCES TOGETHER',
+      '&ldquo;So Gee and Roozen both show...&rdquo; is a genuine synthesis move — Maya is stepping back to say what two sources mean together. That is exactly what this closing paragraph should do.',
+      false, '', '', '',
+      'Revision question: &ldquo;Schools should probably think about this more&rdquo; is too casual for an academic register. What specifically should schools think about? How does this conclusion connect back to Maya\'s research question about writing identity and academic writing?'
+    )">So Gee and Roozen both show that writing identity is not just one thing. Students have different identities in different communities and those all have value. Schools should probably think about this more.
+      <span class="preview">
+        <span class="preview-label">SYNTHESIS — PULLING SOURCES TOGETHER</span>
+        <span class="preview-teaser">Maya names what two sources mean together — good synthesis move, weak conclusion.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 0 0 2rem;">
+
+  <!-- ==================== CONCLUSION ==================== -->
+  <div style="font-size: 11px; font-weight: 600; color: #862833; letter-spacing: 0.05em; margin-bottom: 1rem;">CONCLUSION</div>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated argument" onclick="openModal(
+      'argument',
+      'ARGUMENT — CONVERGENCE CLAIM',
+      'Maya is drawing the themes together into a unified takeaway — that is the conclusion\'s main job. The instinct to say &ldquo;the sources mostly agree&rdquo; is a convergence move, which is one of the key things a lit review conclusion should do.',
+      false, '', '', '',
+      'Revision question: &ldquo;The sources mostly agree on this point&rdquo; does a lot of work without saying much. Can Maya write one sentence that captures the shared insight of all five sources — specific enough that someone who hadn\'t read the review would understand what the field has learned?'
+    )">Overall, the research shows that students' digital writing and their academic writing are more connected than people think. Students write a lot online and that writing has value even if schools don't always see it. The sources in this review mostly agree on this point. Writing instruction needs to do a better job of recognizing what students already know how to do.
+      <span class="preview">
+        <span class="preview-label">ARGUMENT — CONVERGENCE CLAIM</span>
+        <span class="preview-teaser">Maya pulls the themes together — right move, but the takeaway is too vague.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <p style="font-size: 15px; color: #1a1a1a; line-height: 1.9; margin: 0 0 1.25rem;">
+    <span class="annotated gap" onclick="openModal(
+      'gap',
+      'GAP — IDENTIFYING WHAT\'S MISSING',
+      'This is one of the stronger moments in the draft. Maya has identified a real, specific gap — that existing research doesn\'t center students\' own voices — and connected it to her own research direction. That is exactly what this paragraph should do.',
+      false, '', '', '',
+      'Revision question: &ldquo;That is what my research is going to look at&rdquo; feels abrupt as a closing line. How could Maya reframe this so it flows naturally out of the gap she identified — pointing toward her research question without sounding like a to-do list item?'
+    )">One thing that is missing from the research is the student perspective. Most of these studies look at students from the outside. It would be interesting to hear from students themselves about how they experience moving between their online writing communities and their school writing. That is what my research is going to look at.
+      <span class="preview">
+        <span class="preview-label">GAP — IDENTIFYING WHAT'S MISSING</span>
+        <span class="preview-teaser">One of the draft's strongest moments — a specific, well-targeted gap statement.</span>
+        <span class="preview-cta">Click to read full annotation</span>
+      </span>
+    </span>
+  </p>
+
+  <!-- References -->
+  <div style="border-top: 1px solid #e5e5e5; padding-top: 1.5rem; margin-top: 1rem;">
+    <div style="font-size: 11px; font-weight: 600; color: #555; letter-spacing: 0.05em; margin-bottom: 1rem;">REFERENCES</div>
+    <p style="font-size: 13px; color: #444; line-height: 1.9; margin: 0 0 0.5rem;">Gee, J. P. (2004). <em>Situated language and learning: A critique of traditional schooling.</em> Routledge.</p>
+    <p style="font-size: 13px; color: #444; line-height: 1.9; margin: 0 0 0.5rem;">Lenhart, A., Arafeh, S., Smith, A., &amp; Macgill, A. R. (2008). <em>Writing, technology and teens.</em> Pew Internet &amp; American Life Project.</p>
+    <p style="font-size: 13px; color: #444; line-height: 1.9; margin: 0 0 0.5rem;">Roozen, K. (2010). Tracing trajectories of practice: Repurposing in one student's developing disciplinary writing processes. <em>Written Communication, 27</em>(3), 318–354.</p>
+    <p style="font-size: 13px; color: #444; line-height: 1.9; margin: 0 0 0.5rem;">Vie, S. (2008). Digital divide 2.0: "Generation M" and online social networking sites in the composition classroom. <em>Computers and Composition, 25</em>(1), 9–23.</p>
+    <p style="font-size: 13px; color: #444; line-height: 1.9; margin: 0;">Yancey, K. B. (2009). <em>Writing in the 21st century.</em> National Council of Teachers of English.</p>
+  </div>
+
+<script>
+  function openModal(type, label, body, hasRQ, rqLabel, rqText, rqNote, question) {
+    var box = document.getElementById('modal-box');
+    box.className = 'modal-box ' + type;
+    document.getElementById('modal-label').textContent = label;
+    document.getElementById('modal-body').innerHTML = body;
+    document.getElementById('modal-question').innerHTML = '&#x270D; ' + question;
+
+    var rqBlock = document.getElementById('modal-rq');
+    if (hasRQ) {
+      rqBlock.style.display = 'block';
+      document.getElementById('modal-rq-label').textContent = rqLabel;
+      document.getElementById('modal-rq-text').innerHTML = rqText;
+      document.getElementById('modal-rq-note').textContent = rqNote;
+    } else {
+      rqBlock.style.display = 'none';
+    }
+
+    document.getElementById('modal-overlay').classList.add('open');
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById('modal-overlay')) {
+      document.getElementById('modal-overlay').classList.remove('open');
+    }
+  }
+
+  function closeModalDirect() {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      document.getElementById('modal-overlay').classList.remove('open');
+    }
+  });
+</script>
+
+</body>
+</html>
